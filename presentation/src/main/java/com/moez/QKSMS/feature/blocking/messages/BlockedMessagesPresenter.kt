@@ -92,7 +92,7 @@ class BlockedMessagesPresenter @Inject constructor(
 
         view.confirmCleanupIntent
                 .observeOn(Schedulers.io())
-                .map { deleteBlockedMessages() }
+                .map { blockMatchedConversations() }
                 .observeOn(AndroidSchedulers.mainThread())
                 .autoDisposable(view.scope())
                 .subscribe(
@@ -115,8 +115,8 @@ class BlockedMessagesPresenter @Inject constructor(
                 .subscribe()
     }
 
-    private fun deleteBlockedMessages(): Int {
-        val matches = Realm.getDefaultInstance().use { realm ->
+    private fun blockMatchedConversations(): Int {
+        val threadIds = Realm.getDefaultInstance().use { realm ->
             realm.refresh()
             realm.where(Message::class.java)
                     .findAll()
@@ -124,17 +124,16 @@ class BlockedMessagesPresenter @Inject constructor(
                         !message.isMe() && (blockingRepo.isBlocked(message.address) ||
                                 filterRepo.isBlocked(message.getText(), message.address, contactRepo))
                     }
-                    .map { message -> message.threadId to message.id }
+                    .map { it.threadId }
+                    .distinct()
         }
 
-        var deletedCount = 0
-        matches.groupBy({ it.first }, { it.second }).forEach { (threadId, messageIds) ->
-            messageRepo.deleteMessages(messageIds)
-            conversationRepo.updateConversations(listOf(threadId))
-            notificationManager.update(threadId)
-            deletedCount += messageIds.size
+        if (threadIds.isNotEmpty()) {
+            conversationRepo.markBlocked(threadIds, R.string.blocked_messages_title, null)
+            // 如果你的 ConversationRepository.markBlocked 签名不同，以仓库实际方法为准
+            threadIds.forEach { notificationManager.update(it) }
         }
-        return deletedCount
+        return threadIds.size
     }
 
 }

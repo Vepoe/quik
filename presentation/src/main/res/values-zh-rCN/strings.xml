@@ -272,7 +272,7 @@
     <string name="blocked_messages_empty">您屏蔽的短信会显示在这里</string>
     <string name="blocked_messages_cleanup_cd">删除已屏蔽的短信</string>
     <string name="blocked_messages_cleanup_dialog_title">删除已屏蔽的短信</string>
-    <string name="blocked_messages_cleanup_dialog_message">将扫描并删除符合当前屏蔽规则（黑名单号码和消息内容过滤器）的已收到短信，您发出的消息不会被删除。</string>
+    <string name="blocked_messages_cleanup_dialog_message">扫描已收到的短信，并将符合当前屏蔽规则的对话移入已屏蔽列表，您发出的消息不会被删除。</string>
     <string name="blocked_messages_cleanup_result">已删除 %d 条短信</string>
     <string name="blocked_messages_cleanup_none">没有符合屏蔽规则的短信</string>
     <string name="blocking_block_title">屏蔽</string>

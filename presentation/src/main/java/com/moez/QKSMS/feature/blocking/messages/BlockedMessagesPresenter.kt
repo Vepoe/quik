@@ -25,14 +25,29 @@ import dev.octoshrimpy.quik.blocking.BlockingClient
 import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.common.base.QkPresenter
 import dev.octoshrimpy.quik.interactor.DeleteConversations
+import dev.octoshrimpy.quik.manager.NotificationManager
+import dev.octoshrimpy.quik.model.Message
+import dev.octoshrimpy.quik.repository.BlockingRepository
+import dev.octoshrimpy.quik.repository.ContactRepository
 import dev.octoshrimpy.quik.repository.ConversationRepository
+import dev.octoshrimpy.quik.repository.MessageContentFilterRepository
+import dev.octoshrimpy.quik.repository.MessageRepository
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.schedulers.Schedulers
+import io.realm.Realm
+import timber.log.Timber
 import javax.inject.Inject
 
 class BlockedMessagesPresenter @Inject constructor(
-    conversationRepo: ConversationRepository,
+    private val conversationRepo: ConversationRepository,
     private val blockingClient: BlockingClient,
     private val deleteConversations: DeleteConversations,
-    private val navigator: Navigator
+    private val navigator: Navigator,
+    private val blockingRepo: BlockingRepository,
+    private val filterRepo: MessageContentFilterRepository,
+    private val contactRepo: ContactRepository,
+    private val messageRepo: MessageRepository,
+    private val notificationManager: NotificationManager
 ) : QkPresenter<BlockedMessagesView, BlockedMessagesState>(BlockedMessagesState(
         data = conversationRepo.getBlockedConversationsAsync()
 )) {
@@ -71,6 +86,20 @@ class BlockedMessagesPresenter @Inject constructor(
                 .autoDisposable(view.scope())
                 .subscribe { threadId -> navigator.showConversation(threadId) }
 
+        view.cleanupClicks
+                .autoDisposable(view.scope())
+                .subscribe { view.showCleanupDialog() }
+
+        view.confirmCleanupIntent
+                .observeOn(Schedulers.io())
+                .map { deleteBlockedMessages() }
+                .observeOn(AndroidSchedulers.mainThread())
+                .autoDisposable(view.scope())
+                .subscribe(
+                        { deletedCount -> view.showCleanupResult(deletedCount) },
+                        { throwable -> Timber.e(throwable, "Failed to clean up blocked messages") }
+                )
+
         view.selectionChanges
                 .autoDisposable(view.scope())
                 .subscribe { selection -> newState { copy(selected = selection.size) } }
@@ -84,6 +113,28 @@ class BlockedMessagesPresenter @Inject constructor(
                 }
                 .autoDisposable(view.scope())
                 .subscribe()
+    }
+
+    private fun deleteBlockedMessages(): Int {
+        val matches = Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            realm.where(Message::class.java)
+                    .findAll()
+                    .filter { message ->
+                        !message.isMe() && (blockingRepo.isBlocked(message.address) ||
+                                filterRepo.isBlocked(message.getText(), message.address, contactRepo))
+                    }
+                    .map { message -> message.threadId to message.id }
+        }
+
+        var deletedCount = 0
+        matches.groupBy({ it.first }, { it.second }).forEach { (threadId, messageIds) ->
+            messageRepo.deleteMessages(messageIds)
+            conversationRepo.updateConversations(listOf(threadId))
+            notificationManager.update(threadId)
+            deletedCount += messageIds.size
+        }
+        return deletedCount
     }
 
 }

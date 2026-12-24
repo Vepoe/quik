@@ -37,9 +37,24 @@
         android:id="@+id/conversations"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipToPadding="false"
         android:paddingTop="8dp"
-        android:paddingBottom="8dp"
+        android:paddingBottom="88dp"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         tools:listitem="@layout/blocked_list_item" />
+
+    <ImageView
+        android:id="@+id/cleanup"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:background="@drawable/circle_ripple"
+        android:contentDescription="@string/blocked_messages_cleanup_cd"
+        android:elevation="8dp"
+        android:padding="16dp"
+        android:src="@drawable/ic_delete_white_24dp"
+        android:tint="@color/white"
+        tools:backgroundTint="@color/tools_theme" />
 
 </FrameLayout>

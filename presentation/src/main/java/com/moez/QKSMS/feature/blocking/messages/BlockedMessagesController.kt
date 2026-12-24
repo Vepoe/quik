@@ -25,14 +25,19 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
+import com.jakewharton.rxbinding2.view.clicks
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkController
 import dev.octoshrimpy.quik.common.util.Colors
+import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
+import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.databinding.BlockedMessagesControllerBinding
 import dev.octoshrimpy.quik.feature.blocking.BlockingDialog
 import dev.octoshrimpy.quik.injection.appComponent
+import io.reactivex.Observable
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
 import javax.inject.Inject
@@ -48,6 +53,8 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
     override val conversationClicks by lazy { blockedMessagesAdapter.clicks }
     override val selectionChanges by lazy { blockedMessagesAdapter.selectionChanges }
     override val confirmDeleteIntent: Subject<List<Long>> = PublishSubject.create()
+    override val cleanupClicks: Observable<Unit> by lazy { binding.cleanup.clicks().map { Unit } }
+    override val confirmCleanupIntent: Subject<Unit> = PublishSubject.create()
     override val backClicked: Subject<Unit> = PublishSubject.create()
 
     @Inject lateinit var blockedMessagesAdapter: BlockedMessagesAdapter
@@ -63,6 +70,8 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
 
     override fun onViewCreated() {
         super.onViewCreated()
+        binding.cleanup.setBackgroundTint(colors.theme().theme)
+        binding.cleanup.setTint(colors.theme().textPrimary)
         blockedMessagesAdapter.emptyView = binding.empty
         binding.conversations.adapter = blockedMessagesAdapter
     }
@@ -102,6 +111,8 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
             0 -> context.getString(R.string.blocked_messages_title)
             else -> context.getString(R.string.main_title_selected, state.selected)
         })
+
+        binding.cleanup.visibility = if (state.selected == 0) View.VISIBLE else View.GONE
     }
 
     override fun clearSelection() = blockedMessagesAdapter.clearSelection()
@@ -118,6 +129,24 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
                 .setPositiveButton(R.string.button_delete) { _, _ -> confirmDeleteIntent.onNext(conversations) }
                 .setNegativeButton(R.string.button_cancel, null)
                 .show()
+    }
+
+    override fun showCleanupDialog() {
+        AlertDialog.Builder(activity!!)
+                .setTitle(R.string.blocked_messages_cleanup_dialog_title)
+                .setMessage(R.string.blocked_messages_cleanup_dialog_message)
+                .setPositiveButton(R.string.button_delete) { _, _ -> confirmCleanupIntent.onNext(Unit) }
+                .setNegativeButton(R.string.button_cancel, null)
+                .show()
+    }
+
+    override fun showCleanupResult(deletedCount: Int) {
+        val message = if (deletedCount > 0) {
+            context.getString(R.string.blocked_messages_cleanup_result, deletedCount)
+        } else {
+            context.getString(R.string.blocked_messages_cleanup_none)
+        }
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
     override fun goBack() {

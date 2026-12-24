@@ -376,6 +376,11 @@
 
     <string name="blocked_messages_title">Blocked messages</string>
     <string name="blocked_messages_empty">Your blocked messages will appear here</string>
+    <string name="blocked_messages_cleanup_cd">Delete blocked messages</string>
+    <string name="blocked_messages_cleanup_dialog_title">Delete blocked messages</string>
+    <string name="blocked_messages_cleanup_dialog_message">Scan and delete received messages matching your current blocking rules (blocked numbers and message content filters). Messages you sent will not be deleted.</string>
+    <string name="blocked_messages_cleanup_result">Deleted %d messages</string>
+    <string name="blocked_messages_cleanup_none">No messages matched your blocking rules</string>
 
     <string name="blocking_block_title">Block</string>
     <string name="blocking_unblock_title">Unblock</string>

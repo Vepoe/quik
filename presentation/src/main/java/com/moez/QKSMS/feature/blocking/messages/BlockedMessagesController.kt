@@ -135,7 +135,7 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
         AlertDialog.Builder(activity!!)
                 .setTitle(R.string.blocked_messages_cleanup_dialog_title)
                 .setMessage(R.string.blocked_messages_cleanup_dialog_message)
-                .setPositiveButton(R.string.button_delete) { _, _ -> confirmCleanupIntent.onNext(Unit) }
+                .setPositiveButton(R.string.blocking_block_title) { _, _ -> confirmCleanupIntent.onNext(Unit) }
                 .setNegativeButton(R.string.button_cancel, null)
                 .show()
     }

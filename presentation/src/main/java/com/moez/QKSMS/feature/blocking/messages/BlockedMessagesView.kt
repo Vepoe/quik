@@ -28,11 +28,15 @@ interface BlockedMessagesView : QkViewContract<BlockedMessagesState> {
     val conversationClicks: Observable<Long>
     val selectionChanges: Observable<List<Long>>
     val confirmDeleteIntent: Observable<List<Long>>
+    val cleanupClicks: Observable<Unit>
+    val confirmCleanupIntent: Observable<Unit>
     val backClicked: Observable<*>
 
     fun clearSelection()
     fun showBlockingDialog(conversations: List<Long>, block: Boolean)
     fun showDeleteDialog(conversations: List<Long>)
+    fun showCleanupDialog()
+    fun showCleanupResult(deletedCount: Int)
     fun goBack()
 
 }
